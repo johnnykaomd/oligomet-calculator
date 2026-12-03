@@ -31,15 +31,15 @@ select,input{width:100%;padding:9px 10px;border:1px solid var(--line);border-rad
 <div class="card">
   <div class="grid">
     <div><label>ECOG performance status</label>
-      <select id="ecog"><option value="0">0 &ndash; fully active</option><option value="1" selected>1 &ndash; restricted, ambulatory</option><option value="2">2 &ndash; up &gt;50% of day</option><option value="3">3 &ndash; limited self-care</option><option value="4">4 &ndash; bedbound</option></select></div>
-    <div><label>Age <small>(years)</small></label><input id="age" type="number" value="68" min="18" max="100" step="1"></div>
-    <div><label>Serum albumin <small>(g/dL)</small></label><input id="albumin" type="number" value="3.8" min="1" max="5.5" step="0.1"></div>
+      <select id="ecog"><option value="" selected disabled>Select&hellip;</option><option value="0">0 &ndash; fully active</option><option value="1">1 &ndash; restricted, ambulatory</option><option value="2">2 &ndash; up &gt;50% of day</option><option value="3">3 &ndash; limited self-care</option><option value="4">4 &ndash; bedbound</option></select></div>
+    <div><label>Age <small>(years)</small></label><input id="age" type="number" placeholder="e.g. 70" min="18" max="100" step="1"></div>
+    <div><label>Serum albumin <small>(g/dL)</small></label><input id="albumin" type="number" placeholder="e.g. 3.8" min="1" max="5.5" step="0.1"></div>
     <div><label>Breast, prostate or kidney primary</label>
-      <select id="bpk"><option value="0" selected>No</option><option value="1">Yes</option></select></div>
+      <select id="bpk"><option value="" selected disabled>Select&hellip;</option><option value="0">No</option><option value="1">Yes</option></select></div>
     <div><label>Liver metastases</label>
-      <select id="liver"><option value="0" selected>No</option><option value="1">Yes</option></select></div>
+      <select id="liver"><option value="" selected disabled>Select&hellip;</option><option value="0">No</option><option value="1">Yes</option></select></div>
     <div><label>Oligoprogression</label>
-      <select id="oligoprog"><option value="0" selected>No</option><option value="1">Yes</option></select></div>
+      <select id="oligoprog"><option value="" selected disabled>Select&hellip;</option><option value="0">No</option><option value="1">Yes</option></select></div>
   </div>
   <div class="out">
     <div class="kpi"><div class="v" id="os1">&ndash;</div><div class="l">1-year survival</div></div>
@@ -70,7 +70,12 @@ function draw(L){
     `<polyline points="${pts}" fill="none" stroke="#1f4e79" stroke-width="2.4"/>`+
     `<text x="${pl+iw/2}" y="${H-0}" text-anchor="middle" font-size="10" fill="#5b6573">years from consultation</text>`;
 }
-function update(){const x=readX(),L=LP(x);
+function complete(){return COVS.every(k=>{const e=document.getElementById(k);if(e.value==="")return false;
+  if(e.type==="number"){const v=parseFloat(e.value);return !isNaN(v)&&v>=parseFloat(e.min)&&v<=parseFloat(e.max);}return true;});}
+function update(){
+  if(!complete()){["os1","os2","os3","medm"].forEach(id=>document.getElementById(id).innerHTML="&ndash;");
+    document.getElementById("curve").innerHTML='<text x="300" y="120" text-anchor="middle" font-size="13" fill="#8a93a3">Enter all six values to see the estimate</text>';return;}
+  const x=readX(),L=LP(x);
   document.getElementById("os1").textContent=pct(survMonth(12,L));
   document.getElementById("os2").textContent=pct(survMonth(24,L));
   document.getElementById("os3").textContent=pct(survMonth(36,L));
@@ -78,6 +83,6 @@ function update(){const x=readX(),L=LP(x);
   draw(L);
 }
 document.getElementById("foot").innerHTML="<b>Model.</b> Cox proportional-hazards on ECOG, age, albumin, favorable histology (breast/prostate/kidney), liver metastasis, and oligoprogressive disease. Coefficients shrunk by the bootstrap optimism-corrected calibration slope ("+M.slope+"). Developed and internally validated on "+M.n+" patients. Estimates are shown to 5 years. &mdash; Preliminary version (November 2026). Manuscript under review.";
-COVS.forEach(k=>document.getElementById(k).addEventListener("input",update));
+COVS.forEach(k=>{const e=document.getElementById(k);e.addEventListener("input",update);e.addEventListener("change",update);});
 update();
 </script></body></html>
